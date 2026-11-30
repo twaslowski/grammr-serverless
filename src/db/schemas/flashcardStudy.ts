@@ -36,6 +36,10 @@ export const flashcardStudy = pgTable(
     lapses: integer().default(0).notNull(),
     state: cardState().default("New").notNull(),
     lastReview: timestamp("last_review"),
+    // Non-null = excluded from study sessions and due counts.
+    suspendedAt: timestamp("suspended_at"),
+    // Leech detection only counts Again ratings after this instant.
+    resetAt: timestamp("reset_at"),
     createdAt: timestamp("created_at")
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),

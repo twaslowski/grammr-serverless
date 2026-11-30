@@ -139,4 +139,52 @@ describe("Flashcard", () => {
     // The detail is still reachable; it is not an owner-only affordance.
     expect(screen.getByRole("button", { name: /Forms/ })).toBeInTheDocument();
   });
+
+  it("flags a struggling card and offers suspend and reset", async () => {
+    const user = userEvent.setup();
+    const onToggleSuspend = jest.fn();
+    const onReset = jest.fn();
+    const card = {
+      ...withDeck(simpleFlashcardFixture),
+      studyCard: 9,
+      leech: true,
+    };
+
+    render(
+      <Flashcard
+        flashcard={card}
+        isOwner={false}
+        onDelete={jest.fn()}
+        onUpdate={jest.fn()}
+        onToggleSuspend={onToggleSuspend}
+        onReset={onReset}
+      />,
+    );
+
+    expect(screen.getByText("Struggling")).toBeInTheDocument();
+    // Study state is the caller's own, so non-owners get these too.
+    await user.click(screen.getByRole("button", { name: "Suspend card" }));
+    await user.click(
+      screen.getByRole("button", { name: "Reset learning progress" }),
+    );
+    expect(onToggleSuspend).toHaveBeenCalledWith(card);
+    expect(onReset).toHaveBeenCalledWith(card);
+  });
+
+  it("hides study controls for a card that is not being studied", () => {
+    render(
+      <Flashcard
+        flashcard={withDeck(simpleFlashcardFixture)}
+        isOwner
+        onDelete={jest.fn()}
+        onUpdate={jest.fn()}
+        onToggleSuspend={jest.fn()}
+        onReset={jest.fn()}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Suspend card" }),
+    ).not.toBeInTheDocument();
+  });
 });

@@ -53,6 +53,8 @@ export const FlashcardStudySchema = z.object({
   lapses: z.number(),
   state: CardStateEnum,
   lastReview: NullableWireDate,
+  suspendedAt: NullableWireDate,
+  resetAt: NullableWireDate,
   createdAt: WireDate,
   updatedAt: WireDate,
 });
@@ -67,6 +69,8 @@ export const ScheduledStateSchema = FlashcardStudySchema.omit({
   flashcardId: true,
   deckId: true,
   userId: true,
+  suspendedAt: true,
+  resetAt: true,
   createdAt: true,
   updatedAt: true,
 });
@@ -143,5 +147,7 @@ export const SubmitReviewResponseSchema = z.object({
   success: z.boolean(),
   updatedCard: FlashcardStudySchema,
   reviewLog: ReviewLogSchema,
+  /** Set when this review made the card a leech; the client prompts a rewrite. */
+  leech: z.boolean(),
 });
 export type SubmitReviewResponse = z.infer<typeof SubmitReviewResponseSchema>;

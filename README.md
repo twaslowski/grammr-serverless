@@ -123,12 +123,13 @@ Run the frontend with a local database:
 # Install dependencies
 pnpm install
 
-# Start local database
-supabase start
-
-# Run development server
-pnpm dev
+# Start a local PGlite database (persisted in .pglite/) and the dev server
+pnpm dev:local
 ```
+
+No Docker needed: the database is PGlite served over the Postgres protocol.
+`task run` does the same and also takes the hosted Supabase auth settings from
+`.env.prod`; plain `pnpm dev:local` uses whatever auth `.env.local` points at.
 
 The application will be available at `http://localhost:3000`.
 

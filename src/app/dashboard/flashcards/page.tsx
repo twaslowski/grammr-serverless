@@ -1,7 +1,15 @@
 import { FlashcardList } from "@/components/flashcard";
 import { PageLayout } from "@/components/page-header";
 
-export default async function FlashcardsPage() {
+export default async function FlashcardsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
+  const { status } = await searchParams;
+  const initialStatus =
+    status === "leech" || status === "suspended" ? status : undefined;
+
   return (
     <PageLayout
       header={{
@@ -11,7 +19,7 @@ export default async function FlashcardsPage() {
       }}
     >
       <div className="w-full">
-        <FlashcardList />
+        <FlashcardList initialStatus={initialStatus} />
       </div>
     </PageLayout>
   );

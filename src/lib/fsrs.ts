@@ -5,6 +5,7 @@
 
 import {
   Card as TsFsrsCard,
+  createEmptyCard,
   FSRS,
   fsrs,
   FSRSParameters,
@@ -178,6 +179,11 @@ export function mapFsrsCardToDb(fsrsCard: TsFsrsCard): ScheduledState {
     state: mapStateToDb(fsrsCard.state),
     lastReview: fsrsCard.last_review || null,
   };
+}
+
+/** A never-reviewed schedule, due immediately: what a reset card goes back to. */
+export function emptyScheduledState(now: Date = new Date()): ScheduledState {
+  return mapFsrsCardToDb(createEmptyCard(now));
 }
 
 /**

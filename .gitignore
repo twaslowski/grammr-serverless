@@ -70,3 +70,7 @@ models/
 drizzle-prod.config.ts
 # Locally built dictionary artifacts (see lambda/dictionary-build)
 .artifacts/
+
+# local PGlite database (pnpm db:local)
+/.pglite
+.env.prod

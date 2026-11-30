@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDebounce } from "use-debounce";
 
+import { FlashcardListQuery } from "@/app/api/v1/flashcards/schema";
 import { getFlashcards } from "@/lib/flashcards";
 import { FlashcardWithDeck } from "@/types/flashcards";
+
+export type FlashcardStatusFilter = FlashcardListQuery["status"];
 
 export interface FlashcardPages {
   items: FlashcardWithDeck[];
@@ -17,6 +20,8 @@ export interface FlashcardPages {
   loadMore: () => void;
   search: string;
   setSearch: (value: string) => void;
+  status: FlashcardStatusFilter;
+  setStatus: (value: FlashcardStatusFilter) => void;
   /** Drop a card locally after the server has accepted its deletion. */
   remove: (id: number) => void;
   /** Swap a card in place after an edit. */
@@ -29,13 +34,16 @@ export interface FlashcardPages {
  * The list used to fetch every card a user had on every render of the page,
  * which was fine at a few dozen and would not stay fine.
  */
-export function useFlashcardPages(): FlashcardPages {
+export function useFlashcardPages(
+  initialStatus?: FlashcardStatusFilter,
+): FlashcardPages {
   const [items, setItems] = useState<FlashcardWithDeck[]>([]);
   const [nextOffset, setNextOffset] = useState<number | null>(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<FlashcardStatusFilter>(initialStatus);
   const [debouncedSearch] = useDebounce(search, 400);
 
   /**
@@ -46,7 +54,12 @@ export function useFlashcardPages(): FlashcardPages {
   const requestId = useRef(0);
 
   const load = useCallback(
-    async (offset: number, term: string, append: boolean) => {
+    async (
+      offset: number,
+      term: string,
+      filter: FlashcardStatusFilter,
+      append: boolean,
+    ) => {
       const id = ++requestId.current;
 
       if (append) {
@@ -59,6 +72,7 @@ export function useFlashcardPages(): FlashcardPages {
       try {
         const page = await getFlashcards({
           search: term || undefined,
+          status: filter,
           offset,
         });
         if (id !== requestId.current) return;
@@ -86,17 +100,17 @@ export function useFlashcardPages(): FlashcardPages {
     [],
   );
 
-  // Reload from the top whenever the search term settles.
+  // Reload from the top whenever the search term settles or the filter changes.
   useEffect(() => {
     // Effect-driven data fetching: loading/result state is set after an await.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load(0, debouncedSearch, false);
-  }, [debouncedSearch, load]);
+    void load(0, debouncedSearch, status, false);
+  }, [debouncedSearch, status, load]);
 
   const loadMore = useCallback(() => {
     if (nextOffset === null || isLoading || isLoadingMore) return;
-    void load(nextOffset, debouncedSearch, true);
-  }, [nextOffset, isLoading, isLoadingMore, load, debouncedSearch]);
+    void load(nextOffset, debouncedSearch, status, true);
+  }, [nextOffset, isLoading, isLoadingMore, load, debouncedSearch, status]);
 
   const remove = useCallback((id: number) => {
     setItems((prev) => prev.filter((card) => card.id !== id));
@@ -115,6 +129,8 @@ export function useFlashcardPages(): FlashcardPages {
     loadMore,
     search,
     setSearch,
+    status,
+    setStatus,
     remove,
     replace,
   };

@@ -38,12 +38,21 @@ export type UpdateFlashcardRequest = z.infer<
   typeof UpdateFlashcardRequestSchema
 >;
 
+export const UpdateStudyCardRequestSchema = z.object({
+  suspended: z.boolean(),
+});
+export type UpdateStudyCardRequest = z.infer<
+  typeof UpdateStudyCardRequestSchema
+>;
+
 export const DEFAULT_FLASHCARD_PAGE_SIZE = 25;
 
 export const FlashcardListQuerySchema = z.object({
   /** No UI drives this any more, but the API keeps honouring it. */
   deckId: z.coerce.number().optional(),
   search: z.string().optional(),
+  /** `leech`: keeps failing; `suspended`: excluded from study. */
+  status: z.enum(["leech", "suspended"]).optional().catch(undefined),
   /**
    * `.catch` rather than `.default`: a junk `?limit=abc` should fall back to a
    * sane page rather than 400 a list request.

@@ -62,6 +62,9 @@ export type Flashcard = z.infer<typeof FlashcardSchema>;
 export const FlashcardWithDeckSchema = FlashcardSchema.extend({
   deck: DeckSchema.pick({ id: true, name: true, userId: true }).optional(),
   studyCard: z.number().optional(),
+  /** The caller's study state for this card; absent when not studying it. */
+  suspended: z.boolean().optional(),
+  leech: z.boolean().optional(),
 });
 export type FlashcardWithDeck = z.infer<typeof FlashcardWithDeckSchema>;
 

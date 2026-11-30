@@ -2,10 +2,13 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
+import Link from "next/link";
+import toast from "react-hot-toast";
 
 import { StudyDashboard } from "@/components/dashboard/study-dashboard";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { setFlashcardSuspended } from "@/lib/flashcards";
 import { loadSession, submitReview } from "@/lib/study";
 import { Rating, StudyCardItem } from "@/types/fsrs";
 
@@ -14,6 +17,46 @@ import { StudyProgress } from "./study-progress";
 
 const BATCH_SIZE = 10;
 const REFETCH_THRESHOLD = 3;
+
+/** Rewrite-or-suspend prompt for a card that keeps being forgotten. */
+function promptLeech(flashcardId: number, front: string) {
+  toast(
+    (t) => (
+      <div className="space-y-2 text-sm">
+        <p>
+          You keep forgetting <strong>{front}</strong>. Repetition alone is not
+          helping; try rewriting it, or suspend it for now.
+        </p>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" asChild>
+            <Link
+              href="/dashboard/flashcards?status=leech"
+              onClick={() => toast.dismiss(t.id)}
+            >
+              Rewrite
+            </Link>
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={async () => {
+              toast.dismiss(t.id);
+              try {
+                await setFlashcardSuspended(flashcardId, true);
+                toast.success("Card suspended");
+              } catch {
+                toast.error("Failed to suspend card");
+              }
+            }}
+          >
+            Suspend
+          </Button>
+        </div>
+      </div>
+    ),
+    { duration: 10_000, id: `leech-${flashcardId}` },
+  );
+}
 
 interface StudySessionProps {
   /**
@@ -127,7 +170,13 @@ export function StudySession({ initialView = "session" }: StudySessionProps) {
     setError(null);
 
     try {
-      await submitReview(currentCard.card.id, rating);
+      const result = await submitReview(currentCard.card.id, rating);
+      if (result.leech) {
+        promptLeech(
+          currentCard.card.flashcardId,
+          currentCard.card.flashcard.front,
+        );
+      }
 
       // Remove the reviewed card from the queue
       setCardQueue((prev) => prev.slice(1));

@@ -2,18 +2,20 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
+    "dev:local": "tsx src/db/scripts/local-db.ts pnpm dev",
     "build": "next build",
     "start": "next start",
     "fmt": "prettier --write src",
     "lint:fix": "eslint src --fix --ext .ts,.tsx",
     "lint": "eslint src --ext .ts,.tsx",
     "typecheck": "tsc --noEmit",
-    "test": "jest",
+    "test": "NODE_OPTIONS='--experimental-vm-modules --disable-warning=ExperimentalWarning' jest",
     "e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "db:migrate": "drizzle-kit migrate",
+    "db:local": "tsx src/db/scripts/local-db.ts",
     "db:backfill-paradigm-gender": "tsx src/db/scripts/backfill-paradigm-gender.ts"
   },
   "dependencies": {
@@ -46,6 +48,8 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite-socket": "^0.3.1",
     "@eslint/eslintrc": "^3.3.5",
     "@playwright/test": "^1.61.0",
     "@testing-library/jest-dom": "^6.9.1",
