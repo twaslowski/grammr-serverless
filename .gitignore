@@ -73,3 +73,4 @@ drizzle-prod.config.ts
 
 # local PGlite database (pnpm db:local)
 /.pglite
+.env.prod

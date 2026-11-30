@@ -127,8 +127,9 @@ pnpm install
 pnpm dev:local
 ```
 
-No Docker needed: the database is PGlite served over the Postgres protocol, and
-login goes against the hosted Supabase project configured in `.env.local`.
+No Docker needed: the database is PGlite served over the Postgres protocol.
+`task run` does the same and also takes the hosted Supabase auth settings from
+`.env.prod`; plain `pnpm dev:local` uses whatever auth `.env.local` points at.
 
 The application will be available at `http://localhost:3000`.
 

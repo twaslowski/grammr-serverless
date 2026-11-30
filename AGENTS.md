@@ -166,7 +166,7 @@ pnpm db:migrate    # Apply migrations
 ```
 
 **Migrations:** `src/db/migrations/` is the source of truth. `drizzle.config.ts`
-reads `DATABASE_URL` (falling back to the local Supabase instance), so
+reads `DATABASE_URL` (falling back to the local PGlite server on :5433), so
 `pnpm db:*` targets whichever environment that points at.
 `docs/legacy-migrations/` holds the pre-Drizzle SQL for reference only.
 

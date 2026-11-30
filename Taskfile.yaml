@@ -48,9 +48,15 @@ tasks:
 
   run:
     desc: Run the development server against local PGlite (data in .pglite/)
+    env:
+      # Hosted Supabase for auth only; .env.local stays on the Docker stack for e2e.
+      NEXT_PUBLIC_SUPABASE_URL:
+        sh: grep '^NEXT_PUBLIC_SUPABASE_URL=' .env.prod | cut -d= -f2-
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+        sh: grep '^NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=' .env.prod | cut -d= -f2-
     cmds:
       # Starts PGlite, waits for it to listen, then runs `next dev` with
-      # DATABASE_URL pointing at it. Auth uses the Supabase project in .env.local.
+      # DATABASE_URL pointing at it.
       - pnpm dev:local
 
   apply:*:
