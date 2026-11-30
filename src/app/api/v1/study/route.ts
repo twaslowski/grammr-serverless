@@ -1,4 +1,4 @@
-import { and, eq, lte, ne } from "drizzle-orm";
+import { and, eq, isNull, lte, ne } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
 import { StudyBatchQuerySchema } from "@/app/api/v1/study/schema";
@@ -6,6 +6,7 @@ import { db } from "@/db/connect";
 import { decks, flashcards, flashcardStudy } from "@/db/schemas/schema";
 import { withApiHandler } from "@/lib/api/with-api-handler";
 import { scheduleCard } from "@/lib/fsrs";
+import { countDueAndNew } from "@/lib/server/stats";
 import { shuffle } from "@/lib/shuffle";
 
 /**
@@ -40,6 +41,7 @@ export const GET = withApiHandler(
           eq(flashcardStudy.userId, user.id),
           ne(flashcardStudy.state, "New"),
           lte(flashcardStudy.due, now),
+          isNull(flashcardStudy.suspendedAt),
         ),
       )
       .orderBy(flashcardStudy.due)
@@ -69,6 +71,7 @@ export const GET = withApiHandler(
           and(
             eq(flashcardStudy.userId, user.id),
             eq(flashcardStudy.state, "New"),
+            isNull(flashcardStudy.suspendedAt),
           ),
         )
         .orderBy(flashcardStudy.createdAt)
@@ -92,30 +95,8 @@ export const GET = withApiHandler(
       });
     }
 
-    // Get total counts for progress
-    const [dueResult, newResult] = await Promise.all([
-      db
-        .select()
-        .from(flashcardStudy)
-        .where(
-          and(
-            eq(flashcardStudy.userId, user.id),
-            ne(flashcardStudy.state, "New"),
-            lte(flashcardStudy.due, now),
-          ),
-        ),
-      db
-        .select()
-        .from(flashcardStudy)
-        .where(
-          and(
-            eq(flashcardStudy.userId, user.id),
-            eq(flashcardStudy.state, "New"),
-          ),
-        ),
-    ]);
-
-    const remaining = (dueResult.length || 0) + (newResult.length || 0);
+    const counts = await countDueAndNew(user.id, now);
+    const remaining = counts.due + counts.new;
 
     // The `flashcard_study` row is already the wire shape (see @/types/fsrs),
     // so it needs no remapping — only the joined flashcard is attached.

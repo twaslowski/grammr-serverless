@@ -1,12 +1,13 @@
 "use client";
 
 import React from "react";
-import { Trash2 } from "lucide-react";
+import { Pause, Play, RotateCcw, Trash2 } from "lucide-react";
 
 import { Analysis } from "@/components/flashcard/analysis";
 import { cardDetail } from "@/components/flashcard/card-detail";
 import { CardDisclosure } from "@/components/flashcard/card-disclosure";
 import { UpdateFlashcardDialog } from "@/components/flashcard/update-flashcard-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getLexemeLabel } from "@/lib/feature-labels";
@@ -17,6 +18,8 @@ interface FlashcardProps {
   isOwner: boolean;
   onDelete: (id: number) => void;
   onUpdate: (updatedFlashcard: FlashcardWithDeck) => void;
+  onToggleSuspend?: (flashcard: FlashcardWithDeck) => void;
+  onReset?: (flashcard: FlashcardWithDeck) => void;
 }
 
 export function Flashcard({
@@ -24,7 +27,12 @@ export function Flashcard({
   isOwner,
   onDelete,
   onUpdate,
+  onToggleSuspend,
+  onReset,
 }: FlashcardProps) {
+  // Study state is per user, so these apply to any card being studied, owned or not.
+  const isStudying = flashcard.studyCard !== undefined;
+
   const flashcardFront =
     flashcard.back.type === "analysis" ? (
       <Analysis textStyle="text-lg" analysis={flashcard.back} />
@@ -60,8 +68,51 @@ export function Flashcard({
             {lexeme && (
               <p className="text-xs text-muted-foreground">{lexeme}</p>
             )}
+            {(flashcard.leech || flashcard.suspended) && (
+              <div className="mt-1 flex gap-1">
+                {flashcard.leech && (
+                  <Badge
+                    variant="destructive"
+                    title="Forgotten repeatedly in the last 30 days. Try rewriting it."
+                  >
+                    Struggling
+                  </Badge>
+                )}
+                {flashcard.suspended && (
+                  <Badge variant="secondary">Suspended</Badge>
+                )}
+              </div>
+            )}
           </div>
           <div className="flex shrink-0 items-center gap-1">
+            {isStudying && onToggleSuspend && (
+              <Button
+                variant="ghost"
+                size="touch"
+                onClick={() => onToggleSuspend(flashcard)}
+                title={flashcard.suspended ? "Resume studying" : "Suspend"}
+                aria-label={
+                  flashcard.suspended ? "Resume studying" : "Suspend card"
+                }
+              >
+                {flashcard.suspended ? (
+                  <Play className="h-4 w-4" />
+                ) : (
+                  <Pause className="h-4 w-4" />
+                )}
+              </Button>
+            )}
+            {isStudying && onReset && (
+              <Button
+                variant="ghost"
+                size="touch"
+                onClick={() => onReset(flashcard)}
+                title="Reset learning progress"
+                aria-label="Reset learning progress"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </Button>
+            )}
             {isOwner && (
               <>
                 <UpdateFlashcardDialog

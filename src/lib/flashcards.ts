@@ -33,6 +33,7 @@ export async function getFlashcards(
   const params = new URLSearchParams();
   if (query?.deckId) params.set("deckId", query.deckId.toString());
   if (query?.search) params.set("search", query.search);
+  if (query?.status) params.set("status", query.status);
   if (query?.limit !== undefined) params.set("limit", String(query.limit));
   if (query?.offset) params.set("offset", String(query.offset));
 
@@ -65,6 +66,27 @@ export async function deleteFlashcard(id: number): Promise<void> {
     `${BASE_URL}/${id}`,
     { method: "DELETE" },
     "Failed to delete flashcard",
+  );
+}
+
+// --- Study state (the caller's schedule for a card, not the card itself) ---
+
+export async function setFlashcardSuspended(
+  id: number,
+  suspended: boolean,
+): Promise<void> {
+  return apiFetchVoid(
+    `${BASE_URL}/${id}/study`,
+    { method: "PATCH", body: JSON.stringify({ suspended }) },
+    suspended ? "Failed to suspend card" : "Failed to unsuspend card",
+  );
+}
+
+export async function resetFlashcardSchedule(id: number): Promise<void> {
+  return apiFetchVoid(
+    `${BASE_URL}/${id}/study/reset`,
+    { method: "POST" },
+    "Failed to reset card",
   );
 }
 

@@ -1,4 +1,4 @@
-import { and, count, eq, gt, lte, ne, sql } from "drizzle-orm";
+import { and, count, eq, gt, isNull, lte, ne, sql } from "drizzle-orm";
 
 import { db } from "@/db/connect";
 import { flashcardStudy, reviewLogs } from "@/db/schemas/schema";
@@ -61,7 +61,12 @@ export async function countDueAndNew(
       )`.mapWith(Number),
     })
     .from(flashcardStudy)
-    .where(eq(flashcardStudy.userId, userId));
+    .where(
+      and(
+        eq(flashcardStudy.userId, userId),
+        isNull(flashcardStudy.suspendedAt),
+      ),
+    );
 
   return { due: row?.due ?? 0, new: row?.new ?? 0 };
 }
@@ -93,12 +98,15 @@ async function selectCollection(userId: string, now: Date) {
         sql<number>`count(*) filter (where ${flashcardStudy.state} = 'Relearning')`.mapWith(
           Number,
         ),
+      // Suspended cards stay in the state counts but are never due.
       dueNow: sql<number>`count(*) filter (
         where ${flashcardStudy.state} <> 'New' and ${flashcardStudy.due} <= ${at(now)}
+          and ${flashcardStudy.suspendedAt} is null
       )`.mapWith(Number),
       nextDue: sql<string | null>`to_char(
         min(${flashcardStudy.due}) filter (
           where ${flashcardStudy.state} <> 'New' and ${flashcardStudy.due} > ${at(now)}
+            and ${flashcardStudy.suspendedAt} is null
         ),
         'YYYY-MM-DD"T"HH24:MI:SS"Z"'
       )`,
@@ -138,6 +146,7 @@ async function selectForecast(
           ne(flashcardStudy.state, "New"),
           gt(flashcardStudy.due, now),
           lte(flashcardStudy.due, horizon),
+          isNull(flashcardStudy.suspendedAt),
         ),
       )
       // By ordinal, not by repeating the expression: `timeZone` is a bind

@@ -1,5 +1,5 @@
 import { User } from "@supabase/supabase-js";
-import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
 import { db } from "@/db/connect";
@@ -11,6 +11,7 @@ import {
 } from "@/db/schemas/schema";
 import { withApiHandler } from "@/lib/api/with-api-handler";
 import { ensureProfile } from "@/lib/server/ensure-profile";
+import { isLeech } from "@/lib/server/leech";
 import { FlashcardWithDeck } from "@/types/flashcards";
 
 import {
@@ -24,10 +25,15 @@ export const GET = withApiHandler(
     querySchema: FlashcardListQuerySchema,
   },
   async ({ user, query }) => {
-    const { deckId, search, limit, offset } = query;
+    const { deckId, search, status, limit, offset } = query;
 
     // Build where conditions
     const conditions = buildConditions(user, deckId, search);
+    // Both filters read the left-joined study row, which is scoped to `user`.
+    if (status === "leech") conditions.push(isLeech);
+    if (status === "suspended") {
+      conditions.push(isNotNull(flashcardStudy.suspendedAt));
+    }
 
     const result = await db
       .select({
@@ -38,6 +44,8 @@ export const GET = withApiHandler(
           userId: decks.userId,
         },
         studyCard: flashcardStudy.id,
+        suspended: sql<boolean>`${flashcardStudy.suspendedAt} is not null`,
+        leech: isLeech,
       })
       .from(flashcards)
       .innerJoin(decks, eq(flashcards.deckId, decks.id))
@@ -65,6 +73,7 @@ export const GET = withApiHandler(
       ...row.flashcard,
       deck: row.deck,
       studyCard: row.studyCard || undefined,
+      ...(row.studyCard && { suspended: row.suspended, leech: row.leech }),
     }));
 
     // Offset paging rather than keyset, deliberately: keyset on `updatedAt`
