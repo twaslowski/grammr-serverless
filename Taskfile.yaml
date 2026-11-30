@@ -11,9 +11,10 @@ tasks:
       - pnpm supabase stop
 
   e2e:
-    desc: Run end-to-end tests
+    desc: Run end-to-end tests (needs `task start-env`)
     cmds:
-      - pnpm db:migrate
+      # E2E signs up fresh users, so it stays on the local Supabase, not PGlite.
+      - DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres pnpm db:migrate
       - pnpm e2e
 
   dictionary:artifact:
@@ -46,10 +47,11 @@ tasks:
       - ./publish.sh {{.LANGUAGE}}
 
   run:
-    desc: Run the development server
+    desc: Run the development server against local PGlite (data in .pglite/)
     cmds:
-      - task: start-env
-      - pnpm run dev
+      # Starts PGlite, waits for it to listen, then runs `next dev` with
+      # DATABASE_URL pointing at it. Auth uses the Supabase project in .env.local.
+      - pnpm dev:local
 
   apply:*:
     desc: Apply dev infrastructure changes

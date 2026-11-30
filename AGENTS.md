@@ -503,6 +503,12 @@ pnpm test           # Run all unit tests
 pnpm test -- --watch  # Watch mode
 ```
 
+**Database tests:** `createTestDb()` (`src/db/test/test-db.ts`) gives a test file
+a fresh, migrated in-memory PGlite. Route `@/db/connect` to it with `jest.mock`
+and mark the file `@jest-environment node` — see
+`src/lib/server/test/leech.test.ts`. `pnpm test` sets the
+`--experimental-vm-modules` flag PGlite needs; plain `npx jest` does not.
+
 **Patterns:**
 
 - Test business logic in `src/lib/`
@@ -919,6 +925,8 @@ pnpm db:generate            # Generate Drizzle migrations
 pnpm db:push                # Push schema changes
 pnpm db:migrate             # Apply migrations
 pnpm db:studio              # Open Drizzle Studio
+pnpm db:local               # Local PGlite server on :5433 (data in .pglite/)
+pnpm dev:local              # db:local + next dev with DATABASE_URL set
 
 # Testing
 pnpm test                   # Run Jest tests
@@ -931,7 +939,7 @@ pnpm fmt                    # Format with Prettier
 task apply:dev              # Deploy dev infrastructure
 task apply:prod             # Deploy prod infrastructure
 
-# Supabase (legacy)
+# Supabase (legacy; superseded locally by pnpm dev:local)
 supabase start              # Start local Supabase
 supabase stop               # Stop local Supabase
 ```
