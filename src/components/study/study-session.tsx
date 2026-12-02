@@ -54,7 +54,7 @@ function promptLeech(flashcardId: number, front: string) {
         </div>
       </div>
     ),
-    { duration: 10_000, id: `leech-${flashcardId}` },
+    { duration: 5_000, id: `leech-${flashcardId}` },
   );
 }
 
